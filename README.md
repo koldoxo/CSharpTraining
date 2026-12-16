@@ -2,6 +2,59 @@
 
 A professional C# and .NET learning repository and a companion concise technical handbook. The project is developed alongside the Udemy course *Die komplette C# Masterclass*: the course provides a learning path, while this repository contains independent practice, tests, and notes. It is not an official course repository or a replacement for the course.
 
+## Development Environment Setup
+
+### Prerequisites
+
+The documented development baseline is:
+
+- 64-bit Windows, with PowerShell and Git.
+- Visual Studio Community 2026, version 18.0 or later, for .NET 10 support.
+- .NET 10 LTS, targeting `net10.0`, using C# 14 and the .NET SDK 10.0.405.
+- .NET SDK/MSBuild for building and xUnit for unit testing.
+
+The .NET SDK includes the C# compiler, .NET CLI, runtime, and build tools required for development. Install the SDK rather than only the runtime.
+
+### Install .NET 10 SDK
+
+Download the .NET 10 SDK from [Microsoft's .NET 10 download page](https://dotnet.microsoft.com/download/dotnet/10.0). This repository pins SDK version **10.0.405** in [global.json](global.json). That file controls SDK selection for `dotnet` commands run from the repository root or its subdirectories; keep it in place.
+
+For details, see Microsoft's [.NET SDK overview](https://learn.microsoft.com/en-us/dotnet/core/sdk) and [global.json reference](https://learn.microsoft.com/en-us/dotnet/core/tools/global-json).
+
+### Configure Visual Studio Community 2026
+
+Use the Visual Studio Installer to verify the installed edition and version, and confirm the **.NET desktop development** workload is selected. In Visual Studio, check **Help → About Microsoft Visual Studio**; use version 18.0 or later to support .NET 10 and C# 14. See the [Visual Studio 2026 release notes](https://learn.microsoft.com/en-us/visualstudio/releases/2026/release-notes) and Microsoft's [Community workload reference](https://learn.microsoft.com/en-us/visualstudio/install/workload-component-id-vs-community?view=visualstudio) for workload details.
+
+### Verify Installation
+
+Run these commands in PowerShell from the repository root:
+
+```powershell
+dotnet --version
+dotnet --list-sdks
+dotnet --list-runtimes
+```
+
+- `dotnet --version` should report `10.0.405` from the repository root.
+- `dotnet --list-sdks` should include `10.0.405`.
+- `dotnet --list-runtimes` should include the .NET 10 runtime.
+
+### Restore and Build
+
+From the repository root, run the initial workflow in PowerShell:
+
+```powershell
+dotnet restore
+dotnet build
+dotnet test
+```
+
+- `dotnet restore` downloads the projects' NuGet dependencies.
+- `dotnet build` builds the solution and its projects.
+- `dotnet test` runs tests in the test projects.
+
+The test projects currently contain no tests, so zero executed tests do not represent test coverage.
+
 ## Objectives and methodology
 
 - Develop practical C# and .NET engineering skills through focused exercises and small, independently written examples.
