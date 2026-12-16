@@ -106,7 +106,7 @@ dotnet build
 dotnet test
 ```
 
-The initial test projects intentionally contain no tests. Add tests alongside independently implemented behavior as learning progresses.
+The Fundamentals test project covers the calculator, grade boundaries, and score-input validation. Other test projects may still have no tests; zero executed tests do not represent test coverage.
 
 To build the handbook, install a LaTeX distribution with `pdflatex` on the PATH and the packages used by [handbook/preamble.tex](handbook/preamble.tex), such as TeX Live or MiKTeX. From the repository root, run in PowerShell:
 
@@ -122,4 +122,4 @@ Use English for source code, identifiers, comments, and documentation. Organize 
 
 ## Handbook
 
-The handbook is intended as an independently written, condensed reference for the roadmap topics. Its initial chapter files contain titles only; content will be added after this repository setup has been reviewed. The chapter organization can evolve as the learning project develops.
+The handbook is an independently written, condensed reference for the roadmap topics. Chapter 01 now includes the first five language-fundamentals sections; later chapters remain in progress. The chapter organization can evolve as the learning project develops.

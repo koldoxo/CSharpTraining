@@ -1,1 +1,5 @@
-<Project Sdk="Microsoft.NET.Sdk" />
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<Compile Remove="FirstProgram/**/*.cs;DataTypesExplorer/**/*.cs;CalculatorApp/**/*.cs;GradeEvaluation/**/*.cs;NumberGuessingGame/**/*.cs" />
+	</ItemGroup>
+</Project>

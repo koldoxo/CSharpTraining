@@ -1,0 +1,65 @@
+\section{Decisions}
+\label{sec:decisions}
+
+\subsection{Learning objectives}
+\begin{itemize}
+  \item Choose between \texttt{if}/\texttt{else}, \texttt{switch}, and the conditional operator.
+  \item Combine comparison and logical operators while respecting short-circuit evaluation.
+  \item Use a relational pattern to express a range check.
+  \item Validate input before applying documented grade boundaries.
+\end{itemize}
+
+\subsection{Branching and patterns}
+Use \texttt{if}, \texttt{else if}, and \texttt{else} for ordered conditions. A \texttt{switch} expression or statement is useful when one input selects among several alternatives. The conditional operator (\texttt{condition ? whenTrue : whenFalse}) is best for a concise value choice, not a complicated nested decision.
+\begin{verbatim}
+if (score >= 90)
+{
+    grade = "A";
+}
+else if (score >= 80)
+{
+    grade = "B";
+}
+else
+{
+    grade = "Below B";
+}
+\end{verbatim}
+
+The grade evaluator uses a relational pattern switch expression:
+\begin{verbatim}
+Grade grade = score switch
+{
+    >= 90 => Grade.A,
+    >= 80 => Grade.B,
+    >= 70 => Grade.C,
+    >= 60 => Grade.D,
+    _ => Grade.F
+};
+\end{verbatim}
+The boundaries are inclusive: A is 90--100, B is 80--89, C is 70--79, D is 60--69, and F is 0--59. Scores below 0 or above 100 are invalid, not grades. The evaluator enforces the range independently from console parsing.
+
+Comparison operators include \texttt{==}, \texttt{!=}, \texttt{<}, \texttt{<=}, \texttt{>}, and \texttt{>=}. Logical \texttt{\&\&} and \texttt{||} short-circuit: the right operand is evaluated only if needed. The conditional operator returns one of two expressions and differs from a full \texttt{if} statement because it is an expression.
+
+\subsection{Validation and common mistakes}
+The program uses \texttt{int.TryParse} through \texttt{InputValidation.TryParseScore}, so malformed input and valid integers outside the accepted range produce a controlled message. Do not mix parsing, range validation, classification, and presentation into one large conditional.
+\begin{itemize}
+  \item Test the exact boundary values (59/60, 69/70, 79/80, 89/90) to catch off-by-one errors.
+  \item Order descending thresholds carefully when using \texttt{else if}; a broad condition can shadow later branches.
+  \item Distinguish invalid data from a valid low score.
+  \item Use parentheses when nested boolean expressions are difficult to read.
+  \item Prefer a \texttt{switch} for a set of alternatives, not as a substitute for clear range validation.
+\end{itemize}
+
+\subsection{Comparison with C++}
+The main branching constructs and precedence rules are familiar from C++. C\# switch statements support pattern matching and switch expressions; C++ uses switch on integral or enumeration expressions and has different pattern-matching capabilities depending on language version. Both languages short-circuit \texttt{\&\&} and \texttt{||}. C\# uses \texttt{bool} as a distinct Boolean type and does not treat arbitrary integers as conditions.
+
+\subsection{Example project}
+Run \texttt{src/Fundamentals/GradeEvaluation/}. The reusable \texttt{GradeEvaluator} validates the numerical range and returns a grade; the console application handles input and explanation. xUnit tests exercise all grade boundaries and invalid values.
+
+\subsection{References}
+\begin{itemize}
+  \item Microsoft Learn, \emph{Selection statements}: \url{https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/selection-statements}
+  \item Microsoft Learn, \href{https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/patterns}{Patterns}
+  \item Microsoft Learn, \href{https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/boolean-logical-operators}{Boolean logical operators}
+\end{itemize}

@@ -1,0 +1,61 @@
+\section{Your First C\# Program}
+\label{sec:first-program}
+
+\subsection{Learning objectives}
+\begin{itemize}
+  \item Identify the role of statements, namespaces, types, and an entry point in a small C\# program.
+  \item Use top-level statements and recognize their relationship to \texttt{Main}.
+  \item Read and write console text, handle nullable input, and interpolate values into strings.
+  \item Build and run an SDK-style project from the .NET CLI.
+\end{itemize}
+
+\subsection{Program structure and entry points}
+The .NET SDK compiles C\# source through the Roslyn compiler and MSBuild. A console application has an entry point: traditionally a static \texttt{Main} method. In modern C\#, top-level statements can express the same small program without declaring a containing class. The compiler synthesizes the entry point; top-level statements must precede ordinary type declarations in that file.
+
+\begin{verbatim}
+Console.WriteLine("Welcome!");
+Console.Write("What is your name? ");
+string? name = Console.ReadLine();
+Console.WriteLine($"Hello, {name ?? "learner"}!");
+\end{verbatim}
+
+The equivalent explicit entry-point shape is:
+\begin{verbatim}
+internal static class Program
+{
+    private static void Main()
+    {
+        Console.WriteLine("Welcome!");
+    }
+}
+\end{verbatim}
+
+\texttt{Console.WriteLine} writes a line and \texttt{Console.Write} leaves the cursor on the same line. \texttt{Console.ReadLine} returns a nullable string because the input stream can end before a line is read. A nullable declaration such as \texttt{string?} makes that possibility explicit. String interpolation (\texttt{\$"...\{expression\}..."}) formats expressions into a string; use \texttt{string.IsNullOrWhiteSpace} when blank input should be treated as missing.
+
+\subsection{Build and run}
+From the repository root, run:
+\begin{verbatim}
+dotnet run --project src/Fundamentals/FirstProgram/FirstProgram.csproj
+\end{verbatim}
+The CLI restores when needed, compiles the project, and executes the resulting program. For the individual steps, use \texttt{dotnet restore}, \texttt{dotnet build}, and \texttt{dotnet run}. The selected SDK comes from the repository's \texttt{global.json}.
+
+\subsection{Important syntax and common mistakes}
+\begin{itemize}
+  \item A statement normally ends with a semicolon; braces delimit blocks.
+  \item Use \texttt{Console.Write} for prompts and \texttt{Console.WriteLine} when a newline is useful.
+  \item Do not assume console input is non-null or non-empty. A conversion such as \texttt{int.Parse} can also throw for malformed input; later examples use \texttt{TryParse}.
+  \item Interpolation improves readability over repeated concatenation, but interpolated values still follow their format and culture rules.
+\end{itemize}
+
+\subsection{Comparison with C++}
+C\# source is compiled to IL and then executed by the .NET runtime, rather than directly producing a native executable in the usual workflow. Top-level statements are a C\# convenience that hides the explicit \texttt{Main} declaration; C++ requires a program entry function. Console input/output uses the \texttt{Console} API rather than iostreams. C\# nullable reference annotations are compiler analysis metadata and do not turn references into a distinct runtime type.
+
+\subsection{Example project}
+See \texttt{src/Fundamentals/FirstProgram/}. The application asks for a name and prints a personalized greeting, with a fallback for blank or end-of-stream input.
+
+\subsection{References}
+\begin{itemize}
+  \item Microsoft Learn, \emph{Top-level statements}: \url{https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/program-structure/top-level-statements}
+  \item Microsoft Learn, \emph{Console class}: \url{https://learn.microsoft.com/en-us/dotnet/api/system.console}
+  \item Microsoft Learn, \emph{String interpolation}: \url{https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/tokens/interpolated}
+\end{itemize}

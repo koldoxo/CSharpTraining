@@ -1,0 +1,60 @@
+\section{Loops}
+\label{sec:loops}
+
+\subsection{Learning objectives}
+\begin{itemize}
+  \item Select \texttt{for}, \texttt{while}, \texttt{do-while}, or \texttt{foreach} according to the control flow.
+  \item Use \texttt{break} and \texttt{continue} deliberately.
+  \item Trace nested loops and understand how their iteration counts combine.
+  \item Build a repeated input loop that validates guesses, gives hints, and terminates on success.
+\end{itemize}
+
+\subsection{Loop forms}
+\texttt{for} combines initialization, continuation condition, and update, so it fits a known counter progression. \texttt{while} checks its condition before each iteration and fits a loop whose count is not known in advance. \texttt{do-while} checks after the body, which guarantees one execution. \texttt{foreach} visits each element supplied by an enumerable value.
+\begin{verbatim}
+for (int index = 1; index <= 3; index++)
+{
+    Console.WriteLine(index);
+}
+
+int remaining = 2;
+while (remaining > 0)
+{
+    remaining--;
+}
+
+do
+{
+    Console.WriteLine("Runs at least once");
+} while (false);
+
+foreach (char character in "C#")
+{
+    Console.WriteLine(character);
+}
+\end{verbatim}
+\texttt{break} exits the nearest enclosing loop. \texttt{continue} skips the rest of the current iteration and proceeds to the next condition/update. Nested loops execute the inner body for each iteration of the outer loop; a 3-by-3 multiplication table therefore performs nine inner iterations.
+
+\subsection{Guessing game behavior}
+The example uses a fixed target (42) to make the walkthrough and manual checks reproducible. A \texttt{while (true)} loop continues until a valid guess matches the target, with \texttt{break} ending the game. Invalid text and out-of-range values are rejected with \texttt{continue}. Only valid guesses increment the attempt counter. End-of-stream is detected separately and terminates cleanly rather than creating an endless retry loop.
+
+\subsection{Common mistakes}
+\begin{itemize}
+  \item Ensure a loop's state changes so a continuation condition can eventually become false.
+  \item A \texttt{do-while} body executes at least once, even when its condition is initially false.
+  \item \texttt{break} and \texttt{continue} affect only the nearest enclosing loop, not every nested loop.
+  \item Avoid modifying an iteration variable unexpectedly inside a \texttt{for} body.
+  \item Decide and document what counts as an attempt; this example counts valid guesses, not malformed submissions.
+\end{itemize}
+
+\subsection{Comparison with C++}
+C\# and C++ share the familiar \texttt{for}, \texttt{while}, and \texttt{do-while} forms, as well as \texttt{break} and \texttt{continue}. C\# \texttt{foreach} iterates an enumerable value through the language's enumeration protocol; range-based \texttt{for} in modern C++ provides a similar high-level form but follows C++ iterator and lifetime rules. In either language, nested loops multiply work and should be analyzed for termination and complexity.
+
+\subsection{Example project}
+Run \texttt{src/Fundamentals/NumberGuessingGame/}. It demonstrates the four loop forms and nested loops, then runs the repeat-guess game with validation, higher/lower hints, attempt counting, and a terminating correct guess.
+
+\subsection{References}
+\begin{itemize}
+  \item Microsoft Learn, \emph{Iteration statements}: \url{https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/iteration-statements}
+  \item Microsoft Learn, \href{https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/jump-statements}{Jump statements}
+\end{itemize}

@@ -1,0 +1,60 @@
+\section{Functions and Methods}
+\label{sec:methods}
+
+\subsection{Learning objectives}
+\begin{itemize}
+  \item Declare, call, and return values from methods.
+  \item Use parameters, \texttt{void}, overloading, named arguments, and optional parameters.
+  \item Describe \texttt{ref} and \texttt{out} argument requirements.
+  \item Reason about local scope and keep console interaction separate from calculations.
+\end{itemize}
+
+\subsection{Declarations, parameters, and scope}
+A method declaration specifies an access modifier when needed, a return type, a name, and a parameter list. A \texttt{void} method performs work without returning a value. A value-returning method must return a compatible result on every reachable path.
+\begin{verbatim}
+private static double Add(double left, double right)
+{
+    return left + right;
+}
+\end{verbatim}
+The method is invoked with \texttt{double total = Add(2, 3);}. Parameters and local variables are scoped to their block. A local variable declared inside a method cannot be accessed outside that method or block.
+
+Overloading gives multiple methods the same name but different parameter signatures, such as \texttt{Add(int, int)} and \texttt{Add(double, double)}. The return type alone cannot distinguish overloads. Named arguments can make a call's intent clear; optional parameters define a default value:
+\begin{verbatim}
+static void PrintResult(double value, string label = "Answer") =>
+    Console.WriteLine($"{label}: {value}");
+
+PrintResult(5, label: "Sum");
+\end{verbatim}
+
+\subsection{Reference and output parameters}
+A \texttt{ref} parameter allows the method to read and modify the caller's existing variable; the caller must initialize it first. An \texttt{out} parameter must be assigned by the method before it returns; it is useful for a result alongside a success flag.
+\begin{verbatim}
+static void AddOne(ref int value) => value++;
+static bool TryGetScore(string? text, out int score) =>
+    int.TryParse(text, out score);
+\end{verbatim}
+At a call site, pass a variable with \texttt{ref} or \texttt{out} as required by the declaration. These are explicit aliasing contracts; prefer a return value for a single result and use them when their semantics improve the API.
+
+\subsection{Calculator design and common mistakes}
+The calculator example's reusable \texttt{Fundamentals.Calculator} contains arithmetic functions only. The console program parses user input and presents the result. This separation makes calculations testable without simulating terminal output.
+\begin{itemize}
+  \item Division by zero is checked and reported as \texttt{DivideByZeroException}; callers decide how to display that error.
+  \item Avoid methods that silently depend on console state when a parameter can supply the needed input.
+  \item Do not create overloads that differ only by return type; C\# overload resolution does not use return type.
+  \item Avoid unnecessary \texttt{ref} parameters when returning a value is clearer.
+  \item Keep a method's local variables and responsibilities focused; a method can be small without being artificially split.
+\end{itemize}
+
+\subsection{Comparison with C++}
+C\# methods are declared within types; C++ functions can exist at namespace scope. Both languages support overloading and lexical block scope. C\# uses \texttt{ref} and \texttt{out} modifiers at declarations and call sites rather than C++ reference syntax; \texttt{out} also carries a definite-assignment rule. C\# optional parameter defaults are resolved at call sites and should be treated carefully across versioned libraries; C++ often expresses similar APIs with overloads or default arguments.
+
+\subsection{Example project}
+Run \texttt{src/Fundamentals/CalculatorApp/}. It accepts two numbers and an operation, uses tested calculation methods, and handles division by zero and unsupported operators.
+
+\subsection{References}
+\begin{itemize}
+  \item Microsoft Learn, \href{https://learn.microsoft.com/en-us/dotnet/csharp/methods}{Methods}
+  \item Microsoft Learn, \emph{Method parameters}: \url{https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/method-parameters}
+  \item Microsoft Learn, \href{https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/named-and-optional-arguments}{Named and optional arguments}
+\end{itemize}
