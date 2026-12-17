@@ -25,7 +25,6 @@ TestResults/
 *.run.xml
 *.synctex.gz
 *.toc
-handbook/main.pdf
 
 # Operating system files
 Thumbs.db

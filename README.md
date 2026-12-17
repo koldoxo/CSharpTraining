@@ -80,10 +80,10 @@ For each topic, study the relevant course material, consult current official doc
 
 - [src/](src/): production and learning projects grouped by subject: Fundamentals, OOP, AdvancedCSharp, DotNet, and DataProcessing.
 - [tests/](tests/): xUnit projects for Fundamentals, AdvancedCSharp, and DataProcessing.
+- [docs/](docs/): LaTeX handbook source, chapter skeletons, and supporting materials.
 - [docs/chapters/](docs/chapters/): working materials organized by handbook topic.
 - [docs/exercises/](docs/exercises/): weekly exercise materials; no solutions are provided initially.
 - [docs/figures/](docs/figures/) and [docs/references.bib](docs/references.bib): shared illustrations and bibliography.
-- [handbook/](handbook/): LaTeX source and chapter skeletons.
 - [scripts/](scripts/): repository automation when needed.
 - [CSharpTraining.sln](CSharpTraining.sln): solution containing all projects.
 
@@ -108,13 +108,13 @@ dotnet test
 
 The Fundamentals test project covers the calculator, grade boundaries, and score-input validation. Other test projects may still have no tests; zero executed tests do not represent test coverage.
 
-To build the handbook, install a LaTeX distribution with `pdflatex` on the PATH and the packages used by [handbook/preamble.tex](handbook/preamble.tex), such as TeX Live or MiKTeX. From the repository root, run in PowerShell:
+To build the handbook, install a LaTeX distribution with `pdflatex` on the PATH and the packages used by [docs/preamble.tex](docs/preamble.tex), such as TeX Live or MiKTeX. From the repository root, run in PowerShell:
 
 ```powershell
-.\handbook\MakeTex.ps1
+.\docs\MakeTex.ps1
 ```
 
-The script produces `handbook/main.pdf`. The first pass collects the table of contents and cross-reference information; the second incorporates it. On successful compilation, the script removes the main document's auxiliary files. The bibliography is a placeholder for future cited sources; no bibliography tool is required for the initial skeleton.
+The script produces `docs/main.pdf`. The first pass collects the table of contents and cross-reference information; the second incorporates it. On successful compilation, the script removes the main document's auxiliary files. The bibliography is a placeholder for future cited sources; no bibliography tool is required for the initial skeleton.
 
 ## Documentation conventions
 
