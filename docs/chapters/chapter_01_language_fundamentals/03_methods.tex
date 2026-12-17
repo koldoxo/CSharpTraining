@@ -23,7 +23,7 @@ private static void PrintResult(double value, string label = "Answer") =>
 
 PrintResult(result, label: "Result");
 \end{verbatim}
-The call supplies \texttt{label} by name; omitting it uses \texttt{"Answer"}. Optional defaults are substituted at the call site, which matters when a separately compiled library changes a default.
+The call supplies \texttt{label} by name; omitting it uses \texttt{"Answer"}. The default value is stored in the method's metadata. When a caller omits the optional argument, the compiler uses that default value when compiling the call. Consequently, callers compiled against an older library version may continue using the previous default value until they are recompiled.
 
 \subsection{Output and reference parameters}
 The application returns a success flag and an output value from its number reader:

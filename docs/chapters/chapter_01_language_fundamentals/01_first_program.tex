@@ -9,7 +9,7 @@
 \end{itemize}
 
 \subsection{Program structure and entry points}
-The reviewed program uses top-level statements rather than declaring a class and a \texttt{Main} method. The compiler synthesizes an entry point for these statements; they must precede type declarations in the file, and only one source file in a compilation can contain them. An explicit entry point has this shape:
+The reviewed program uses top-level statements rather than declaring a class and a \texttt{Main} method. The compiler synthesizes an entry point for these statements; they must precede type declarations in the file. Top-level statements can appear in only one compilation unit within a C\# program. An explicit entry point has this shape:
 \begin{verbatim}
 internal static class Program
 {
