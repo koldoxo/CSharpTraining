@@ -3,59 +3,66 @@
 
 \subsection{Learning objectives}
 \begin{itemize}
-  \item Identify the role of statements, namespaces, types, and an entry point in a small C\# program.
-  \item Use top-level statements and recognize their relationship to \texttt{Main}.
-  \item Read and write console text, handle nullable input, and interpolate values into strings.
-  \item Build and run an SDK-style project from the .NET CLI.
+  \item Relate top-level statements to the application's entry point.
+  \item Read nullable console input, validate it, and format output.
+  \item Explain parsing, conditional expressions, and short-circuit evaluation.
 \end{itemize}
 
 \subsection{Program structure and entry points}
-The .NET SDK compiles C\# source through the Roslyn compiler and MSBuild. A console application has an entry point: traditionally a static \texttt{Main} method. In modern C\#, top-level statements can express the same small program without declaring a containing class. The compiler synthesizes the entry point; top-level statements must precede ordinary type declarations in that file.
-
-\begin{verbatim}
-Console.WriteLine("Welcome!");
-Console.Write("What is your name? ");
-string? name = Console.ReadLine();
-Console.WriteLine($"Hello, {name ?? "learner"}!");
-\end{verbatim}
-
-The equivalent explicit entry-point shape is:
+The reviewed program uses top-level statements rather than declaring a class and a \texttt{Main} method. The compiler synthesizes an entry point for these statements; they must precede type declarations in the file, and only one source file in a compilation can contain them. An explicit entry point has this shape:
 \begin{verbatim}
 internal static class Program
 {
     private static void Main()
     {
-        Console.WriteLine("Welcome!");
+        Console.WriteLine("Welcome to C# Fundamentals!");
     }
 }
 \end{verbatim}
+This illustrates the entry-point form, not a complete replacement for the reviewed program.
 
-\texttt{Console.WriteLine} writes a line and \texttt{Console.Write} leaves the cursor on the same line. \texttt{Console.ReadLine} returns a nullable string because the input stream can end before a line is read. A nullable declaration such as \texttt{string?} makes that possibility explicit. String interpolation (\texttt{\$"...\{expression\}..."}) formats expressions into a string; use \texttt{string.IsNullOrWhiteSpace} when blank input should be treated as missing.
+\subsection{Console input and nullable references}
+The implementation prompts for a name and handles end-of-input and blank text:
+\begin{verbatim}
+Console.WriteLine("Welcome to C# Fundamentals!");
+Console.Write("What is your name? ");
+string? name = Console.ReadLine();
+
+if (string.IsNullOrWhiteSpace(name))
+{
+    Console.WriteLine("Hello, learner! Let's get started.");
+}
+else
+{
+    Console.WriteLine($"Hello, {name.Trim()}! Welcome to C# Fundamentals.");
+}
+\end{verbatim}
+\texttt{WriteLine} appends a newline; \texttt{Write} does not, so input follows the prompt on the same line. \texttt{ReadLine} returns \texttt{null} at end-of-stream, not an empty string. With Nullable Reference Types enabled, \texttt{string?} annotates that possibility, and the compiler uses flow analysis to warn about potential null dereferences. The annotation does not add a runtime check; code must still handle \texttt{null}.
+
+\texttt{string.IsNullOrWhiteSpace} accepts \texttt{null} and also recognizes empty or whitespace-only strings. In the other branch, \texttt{name.Trim()} returns a new string with leading and trailing whitespace removed. Interpolation evaluates the expression in braces and inserts its formatted value into the output; it does not mutate \texttt{name}.
+
+\subsection{Parsing and conditional evaluation}
+The first program reads only a name; the following is a supplemental example of parsing a whole number, not code from that implementation:
+\begin{verbatim}
+string? input = Console.ReadLine();
+bool valid = int.TryParse(input, out int number);
+string description = valid && number > 0 ? "positive" : "not positive";
+\end{verbatim}
+\texttt{TryParse} returns a success flag and assigns the parsed value through its \texttt{out} parameter. On failure it assigns zero; consult the flag rather than treating zero as evidence of success. The conditional operator \texttt{condition ? first : second} evaluates only the selected expression. The Boolean \texttt{\&\&} operator short-circuits: if \texttt{valid} is false, \texttt{number > 0} is not evaluated. Similarly, \texttt{||} skips its right operand when its left operand is true. In this example, failed input and a valid nonpositive number share the same description.
+
+\subsection{Comparison with C++}
+C\# nullable reference annotations and C++ \texttt{std::optional} both help express possible absence, but they are not equivalent. A nullable reference remains an ordinary reference that can be \texttt{null}; the annotation directs compiler analysis and does not wrap the value. \texttt{std::optional<T>} is a distinct value type that stores engagement state and, when engaged, a contained \texttt{T}. Neither mechanism makes validation of external input unnecessary.
 
 \subsection{Build and run}
-From the repository root, run:
+From the repository root:
 \begin{verbatim}
 dotnet run --project src/Fundamentals/FirstProgram/FirstProgram.csproj
 \end{verbatim}
-The CLI restores when needed, compiles the project, and executes the resulting program. For the individual steps, use \texttt{dotnet restore}, \texttt{dotnet build}, and \texttt{dotnet run}. The selected SDK comes from the repository's \texttt{global.json}.
-
-\subsection{Important syntax and common mistakes}
-\begin{itemize}
-  \item A statement normally ends with a semicolon; braces delimit blocks.
-  \item Use \texttt{Console.Write} for prompts and \texttt{Console.WriteLine} when a newline is useful.
-  \item Do not assume console input is non-null or non-empty. A conversion such as \texttt{int.Parse} can also throw for malformed input; later examples use \texttt{TryParse}.
-  \item Interpolation improves readability over repeated concatenation, but interpolated values still follow their format and culture rules.
-\end{itemize}
-
-\subsection{Comparison with C++}
-C\# source is compiled to IL and then executed by the .NET runtime, rather than directly producing a native executable in the usual workflow. Top-level statements are a C\# convenience that hides the explicit \texttt{Main} declaration; C++ requires a program entry function. Console input/output uses the \texttt{Console} API rather than iostreams. C\# nullable reference annotations are compiler analysis metadata and do not turn references into a distinct runtime type.
-
-\subsection{Example project}
-See \texttt{src/Fundamentals/FirstProgram/}. The application asks for a name and prints a personalized greeting, with a fallback for blank or end-of-stream input.
+The SDK restores dependencies if needed, builds, and runs the program.
 
 \subsection{References}
 \begin{itemize}
   \item Microsoft Learn, \emph{Top-level statements}: \url{https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/program-structure/top-level-statements}
-  \item Microsoft Learn, \emph{Console class}: \url{https://learn.microsoft.com/en-us/dotnet/api/system.console}
+  \item Microsoft Learn, \href{https://learn.microsoft.com/en-us/dotnet/csharp/nullable-references}{Nullable reference types}
   \item Microsoft Learn, \emph{String interpolation}: \url{https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/tokens/interpolated}
 \end{itemize}

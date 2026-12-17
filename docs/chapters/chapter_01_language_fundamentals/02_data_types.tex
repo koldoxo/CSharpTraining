@@ -3,62 +3,86 @@
 
 \subsection{Learning objectives}
 \begin{itemize}
-  \item Declare and initialize boolean, character, string, integer, and floating-point values.
-  \item Distinguish value types from reference types and understand what \texttt{var} does.
-  \item Use constants, numeric suffixes, and safe implicit or explicit conversions.
-  \item Explain integer division and why \texttt{decimal} is often useful for monetary amounts.
+  \item Interpret the built-in types, literals, and inferred variables used by the explorer.
+  \item Explain numeric conversions, division, precision, and formatting.
+  \item Distinguish compile-time constants from read-only fields.
 \end{itemize}
 
 \subsection{Core types and initialization}
-C\# is statically typed: every variable has a compile-time type. \texttt{bool}, \texttt{char}, numeric primitives, and user-defined \texttt{struct} types are value types. \texttt{string} is a reference type (and is immutable). A value-type variable holds its value directly; a reference-type variable holds a reference to an object. Copying a reference does not copy the referenced object. Nullable reference types help the compiler detect possible null dereferences but do not change this storage model.
-
+The explorer declares the following values:
 \begin{verbatim}
-bool isReady = true;
-char initial = 'C';
+bool isLearning = true;
+char section = '1';
 string language = "C#";
-int count = 42;
-long population = 9_000_000_000L;
-float ratio = 0.75f;
-double measurement = 3.14159;
-decimal price = 19.99m;
-var inferredCount = 12;          // inferred as int
-const decimal taxRate = 0.08m;  // compile-time constant
+int wholeNumber = 42;
+long largeWholeNumber = 9_000_000_000L;
+float singlePrecision = 3.14f;
+double doublePrecision = 3.141592653589793;
+decimal moneyAmount = 19.99m;
 \end{verbatim}
+The C\# types have the following characteristics; numeric sizes are fixed by the language rather than selected by the target platform:
+\begin{itemize}
+  \item \texttt{bool} represents \texttt{true} or \texttt{false}. Do not assume one fixed byte count for every runtime storage or interop context.
+  \item \texttt{char} is a 16-bit UTF-16 code unit. A Unicode scalar value outside the Basic Multilingual Plane requires a surrogate pair, hence two \texttt{char} values. A single surrogate is a code unit, not a scalar value.
+  \item \texttt{string} is an immutable reference type containing a sequence of UTF-16 code units. Its size depends on its contents and runtime representation; it has no fixed per-value size.
+  \item \texttt{int} and \texttt{long} are signed 32-bit and 64-bit integers, respectively.
+  \item \texttt{float} and \texttt{double} are 32-bit and 64-bit IEEE 754 binary floating-point types. \texttt{decimal} is a 128-bit decimal floating-point type, with approximately 28--29 significant decimal digits.
+\end{itemize}
+The \texttt{L}, \texttt{f}, and \texttt{m} suffixes specify \texttt{long}, \texttt{float}, and \texttt{decimal} literals. Without a real-literal suffix, a literal such as \texttt{3.14} is \texttt{double}. Underscores separate digits for readability and do not change the numeric value.
 
-The suffixes \texttt{L}, \texttt{f}, and \texttt{m} make the literal types explicit. \texttt{var} does not mean dynamically typed: the compiler infers a fixed type from the initializer. \texttt{const} requires a compile-time constant and is implicitly static when declared as a member.
+\subsection{Inference and constants}
+The explorer includes:
+\begin{verbatim}
+var inferredDescription = "var infers a compile-time type";
+const decimal taxRate = 0.08m;
+\end{verbatim}
+The compiler infers \texttt{string} for \texttt{inferredDescription}; \texttt{var} is still statically typed and requires an initializer from which the type can be inferred. A \texttt{const} value must be a compile-time constant. By contrast, a \texttt{readonly} field may be initialized at runtime in its declaration or in an appropriate constructor and cannot subsequently be assigned outside the permitted initialization contexts. For example, a \texttt{static readonly} field may be initialized at declaration or in a static constructor. The explorer uses \texttt{const}, not \texttt{readonly}.
 
 \subsection{Conversions and division}
-Some conversions are implicit when they are considered safe, such as \texttt{int} to \texttt{long} or \texttt{double}. Narrowing or potentially lossy conversions require a cast or a conversion method.
+The implementation demonstrates implicit conversions and an explicit cast:
 \begin{verbatim}
-int count = 7;
-long wideCount = count;          // implicit widening conversion
-double exactForThisValue = count;
-int truncated = (int)3.9; // explicit cast truncates
-int integerQuotient = 7 / 2;     // 3
-double fractionalQuotient = 7 / 2.0; // 3.5
+int itemCount = 7;
+long widenedCount = itemCount;
+double fractionalCount = itemCount;
+int truncatedCount = (int)fractionalCount;
+
+int integerDivision = 7 / 2;
+double floatingPointDivision = 7 / 2.0;
 \end{verbatim}
-An explicit cast can lose information and may have edge-case behavior for values outside the destination type's range. Prefer a checked conversion or a \texttt{TryParse}/\texttt{TryConvert} style API when validating external input.
+Every \texttt{int} is exactly representable as either \texttt{long} or \texttt{double}. The explicit \texttt{double}-to-\texttt{int} cast discards any fractional part toward zero; out-of-range conversions require care and checked conversions can detect overflow. Not every implicit numeric conversion preserves precision: for example, sufficiently large \texttt{long} values cannot be represented exactly as \texttt{double}.
 
-\texttt{float} and \texttt{double} use binary floating-point representation and are appropriate for many scientific or measured values, but some decimal fractions cannot be represented exactly. \texttt{decimal} has base-10-oriented precision and is often suitable for financial arithmetic, for example \texttt{0.10m + 0.20m}. It does not by itself define a currency's rounding, precision, or business rules; those still need to be chosen explicitly.
+The explorer's quotients are 3 and 3.5. Operand types determine the division, not the destination type. In the following additional example, integer division happens first, truncating toward zero, and only then is the integer 2 converted to \texttt{double}:
+\begin{verbatim}
+int a = 5;
+int b = 2;
+double result = a / b;          // 2.0, not 2.5
+double fraction = (double)a / b; // 2.5
+\end{verbatim}
+Converting an operand before division selects floating-point division; casting the already computed quotient cannot recover the discarded fraction.
 
-\subsection{Common mistakes}
-\begin{itemize}
-  \item Integer division discards the fractional part when both operands are integral. Make at least one operand floating point when a fractional quotient is required.
-  \item Omitting \texttt{f} or \texttt{m} changes the literal type; a decimal literal such as \texttt{19.99m} needs the suffix.
-  \item \texttt{var} is not equivalent to C\#'s \texttt{dynamic}. Its type is inferred once at compile time.
-  \item A cast is not validation. Check ranges and parse untrusted text with \texttt{TryParse}.
-  \item A \texttt{string} reference is shared when assigned, but strings are immutable; operations create new string values instead of changing an existing string in place.
-\end{itemize}
+\subsection{Precision and formatting}
+IEEE 754 binary floating-point cannot represent many decimal fractions exactly. The explorer instead uses decimal literals for its money example:
+\begin{verbatim}
+decimal subtotal = 0.10m + 0.20m;
+Console.WriteLine(subtotal.ToString("0.00", CultureInfo.InvariantCulture));
+\end{verbatim}
+These particular decimal fractions and their sum are exactly representable in \texttt{decimal}. This makes \texttt{decimal} suitable for many financial calculations, but it has finite precision and does not choose currency rounding or business rules automatically.
+
+The program imports \texttt{System.Globalization} and uses \texttt{CultureInfo.InvariantCulture} with \texttt{"0.00"} to format amounts with two fractional digits and a predictable decimal separator. It separately prints the tax rate as follows:
+\begin{verbatim}
+Console.WriteLine($"const decimal tax rate: {taxRate:P0}");
+\end{verbatim}
+\texttt{P0} multiplies the value by 100 for display and formats it as a percentage with zero fractional digits. Unlike the explicitly invariant amount formatting, this interpolation uses the current culture, which controls details such as spacing and the percent symbol.
 
 \subsection{Comparison with C++}
-C\# numeric primitive ranges and conversions resemble built-in C++ types, but C\# does not implicitly convert arbitrary numeric values as freely; explicit casts are commonly required. \texttt{decimal} has no direct built-in C++ primitive equivalent. C\# \texttt{string} is a reference type with immutable semantics, unlike the usual value-semantic \texttt{std::string}. Both languages have compile-time type inference, but C\# \texttt{var} remains statically typed.
+C\# specifies the widths above, while sizes of C++ fundamental numeric types are generally implementation-dependent subject to standard constraints. C\# \texttt{var}, like C++ \texttt{auto}, deduces a static type at compile time, although their deduction rules differ. Standard C++ has no built-in equivalent to C\# \texttt{decimal}; decimal libraries or scaled-integer representations are alternatives, each with its own range and rounding rules.
 
 \subsection{Example project}
-Run \texttt{src/Fundamentals/DataTypesExplorer/}. It prints examples for the requested primitive types, \texttt{var}/\texttt{const}, conversions, integer versus floating-point division, and decimal arithmetic.
+Run \texttt{src/Fundamentals/DataTypesExplorer/} to inspect the displayed values and conversions. Except where invariant formatting is explicitly supplied, numeric output follows the current culture.
 
 \subsection{References}
 \begin{itemize}
   \item Microsoft Learn, \emph{Built-in types}: \url{https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/built-in-types}
   \item Microsoft Learn, \emph{Numeric conversions}: \url{https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/numeric-conversions}
-  \item Microsoft Learn, \emph{Value types}: \url{https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/value-types}
+  \item Microsoft Learn, \emph{Standard numeric format strings}: \url{https://learn.microsoft.com/en-us/dotnet/standard/base-types/standard-numeric-format-strings}
 \end{itemize}

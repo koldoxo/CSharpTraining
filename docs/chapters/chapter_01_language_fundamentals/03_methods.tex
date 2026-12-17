@@ -3,58 +3,103 @@
 
 \subsection{Learning objectives}
 \begin{itemize}
-  \item Declare, call, and return values from methods.
-  \item Use parameters, \texttt{void}, overloading, named arguments, and optional parameters.
-  \item Describe \texttt{ref} and \texttt{out} argument requirements.
-  \item Reason about local scope and keep console interaction separate from calculations.
+  \item Read method signatures, overloads, and argument-passing contracts.
+  \item Explain the calculator's input validation, patterns, and exceptions.
+  \item Separate console interaction from arithmetic and understand floating-point limits.
 \end{itemize}
 
-\subsection{Declarations, parameters, and scope}
-A method declaration specifies an access modifier when needed, a return type, a name, and a parameter list. A \texttt{void} method performs work without returning a value. A value-returning method must return a compatible result on every reachable path.
+\subsection{Declarations, overloads, and arguments}
+The reusable calculator declares static methods in the static \texttt{Calculator} class. They are called on the type rather than on an instance. A declaration gives the return type, name, and parameters; \texttt{void} means no result is returned. These methods return the value of an expression:
 \begin{verbatim}
-private static double Add(double left, double right)
-{
-    return left + right;
-}
+public static int Add(int left, int right) => left + right;
+public static double Add(double left, double right) => left + right;
 \end{verbatim}
-The method is invoked with \texttt{double total = Add(2, 3);}. Parameters and local variables are scoped to their block. A local variable declared inside a method cannot be accessed outside that method or block.
+The expression-bodied syntax is shorthand for a body returning the expression. The two declarations overload \texttt{Add} with different parameter types. At \texttt{Calculator.Add(2, 3)}, the integer overload is the better match; with two \texttt{double} arguments, the double overload is selected. Overload resolution considers applicable signatures and conversions at compile time; return type alone cannot distinguish overloads.
 
-Overloading gives multiple methods the same name but different parameter signatures, such as \texttt{Add(int, int)} and \texttt{Add(double, double)}. The return type alone cannot distinguish overloads. Named arguments can make a call's intent clear; optional parameters define a default value:
+The console application also uses an optional parameter and a named argument:
 \begin{verbatim}
-static void PrintResult(double value, string label = "Answer") =>
+private static void PrintResult(double value, string label = "Answer") =>
     Console.WriteLine($"{label}: {value}");
 
-PrintResult(5, label: "Sum");
+PrintResult(result, label: "Result");
 \end{verbatim}
+The call supplies \texttt{label} by name; omitting it uses \texttt{"Answer"}. Optional defaults are substituted at the call site, which matters when a separately compiled library changes a default.
 
-\subsection{Reference and output parameters}
-A \texttt{ref} parameter allows the method to read and modify the caller's existing variable; the caller must initialize it first. An \texttt{out} parameter must be assigned by the method before it returns; it is useful for a result alongside a success flag.
+\subsection{Output and reference parameters}
+The application returns a success flag and an output value from its number reader:
 \begin{verbatim}
-static void AddOne(ref int value) => value++;
-static bool TryGetScore(string? text, out int score) =>
-    int.TryParse(text, out score);
+private static bool TryReadNumber(string prompt, out double value)
+{
+    Console.Write(prompt);
+    string? input = Console.ReadLine();
+    return double.TryParse(input, out value);
+}
 \end{verbatim}
-At a call site, pass a variable with \texttt{ref} or \texttt{out} as required by the declaration. These are explicit aliasing contracts; prefer a return value for a single result and use them when their semantics improve the API.
+An \texttt{out} argument need not be initialized before the call. The method must definitely assign the parameter on every normal return; here \texttt{TryParse} does so, including on failure. The caller must use the returned Boolean to determine whether parsing succeeded. An \texttt{out} parameter is not readable before definite assignment within the method.
 
-\subsection{Calculator design and common mistakes}
-The calculator example's reusable \texttt{Fundamentals.Calculator} contains arithmetic functions only. The console program parses user input and presents the result. This separation makes calculations testable without simulating terminal output.
-\begin{itemize}
-  \item Division by zero is checked and reported as \texttt{DivideByZeroException}; callers decide how to display that error.
-  \item Avoid methods that silently depend on console state when a parameter can supply the needed input.
-  \item Do not create overloads that differ only by return type; C\# overload resolution does not use return type.
-  \item Avoid unnecessary \texttt{ref} parameters when returning a value is clearer.
-  \item Keep a method's local variables and responsibilities focused; a method can be small without being artificially split.
-\end{itemize}
+By contrast, \texttt{ref} passes an already definitely assigned variable by reference, allowing the method to read or modify the caller's value:
+\begin{verbatim}
+private static void AddToTotal(ref double total, double value) =>
+    total += value;
 
-\subsection{Comparison with C++}
-C\# methods are declared within types; C++ functions can exist at namespace scope. Both languages support overloading and lexical block scope. C\# uses \texttt{ref} and \texttt{out} modifiers at declarations and call sites rather than C++ reference syntax; \texttt{out} also carries a definite-assignment rule. C\# optional parameter defaults are resolved at call sites and should be treated carefully across versioned libraries; C++ often expresses similar APIs with overloads or default arguments.
+double runningTotal = 0;
+AddToTotal(ref runningTotal, left);
+\end{verbatim}
+Both modifiers appear at the declaration and call site. Like a C++ reference parameter, each aliases caller-provided storage, but C\# makes the passing mode explicit at the call and imposes distinct initialization and definite-assignment rules for \texttt{ref} and \texttt{out}.
+
+\subsection{Input validation and patterns}
+The application overloads \texttt{TryReadNumber} for \texttt{out double} and \texttt{out char}; the explicit output argument type selects the applicable overload. Its operator reader uses:
+\begin{verbatim}
+operation = input is { Length: 1 } ? input[0] : '\0';
+return operation is '+' or '-' or '*' or '/';
+\end{verbatim}
+The property pattern matches only a non-null input whose \texttt{Length} is one. The conditional operator indexes the string only on a match; otherwise it assigns a null character. The \texttt{or} pattern accepts any of the four operator characters.
+
+The three readers are combined using short-circuit \texttt{||}:
+\begin{verbatim}
+if (!TryReadNumber("First number: ", out double left) ||
+    !TryReadNumber("Operation (+, -, *, /): ", out char operation) ||
+    !TryReadNumber("Second number: ", out double right))
+{
+    Console.WriteLine("Input ended or was invalid. " +
+                      "Please run the calculator again.");
+    return;
+}
+\end{verbatim}
+After the first failed read, later prompts are skipped. Execution reaches the calculation only when all three calls succeeded, so the output variables have been assigned. \texttt{double.TryParse} uses the current culture in this overload; valid numeric input therefore depends on that culture.
+
+\subsection{Dispatch, exceptions, and precision}
+The calculation logic is separate from console input and output. \texttt{Calculator.Calculate} dispatches with a switch expression:
+\begin{verbatim}
+public static double Calculate(double left, double right, char operation) =>
+    operation switch
+    {
+        '+' => Add(left, right),
+        '-' => Subtract(left, right),
+        '*' => Multiply(left, right),
+        '/' => Divide(left, right),
+        _ => throw new ArgumentOutOfRangeException(
+            nameof(operation), operation, "Unsupported operation.")
+    };
+\end{verbatim}
+The discard pattern \texttt{\_} handles any unsupported operator. The console application catches \texttt{ArgumentOutOfRangeException} and \texttt{DivideByZeroException} separately and displays their messages. Its input validation normally rejects unsupported operators before dispatch, while the exception also protects direct callers of \texttt{Calculate}.
+
+The calculator uses \texttt{double}, so arithmetic follows IEEE 754 binary floating-point semantics. Normally, floating-point division by zero yields signed infinity for a nonzero finite dividend, and NaN for zero divided by zero; it does not throw \texttt{DivideByZeroException}. The reviewed method deliberately changes that API behavior:
+\begin{verbatim}
+if (divisor == 0)
+{
+    throw new DivideByZeroException("The divisor cannot be zero.");
+}
+return dividend / divisor;
+\end{verbatim}
+The comparison also catches negative zero. Other IEEE 754 special values, including NaN and infinity, are not rejected by this check. Binary \texttt{double} cannot exactly represent many decimal fractions; it is therefore a poor default for decimal financial arithmetic where exact decimal representation and specified rounding are required. The separation of calculations from console interaction permits testing the arithmetic independently; passing tests alone does not establish mastery or cover every floating-point case.
 
 \subsection{Example project}
-Run \texttt{src/Fundamentals/CalculatorApp/}. It accepts two numbers and an operation, uses tested calculation methods, and handles division by zero and unsupported operators.
+Run \texttt{src/Fundamentals/CalculatorApp/} for the interactive application; the arithmetic methods are in \texttt{src/Fundamentals/Calculator.cs}.
 
 \subsection{References}
 \begin{itemize}
-  \item Microsoft Learn, \href{https://learn.microsoft.com/en-us/dotnet/csharp/methods}{Methods}
+    \item Microsoft Learn, \href{https://learn.microsoft.com/en-us/dotnet/csharp/methods}{Methods}
   \item Microsoft Learn, \emph{Method parameters}: \url{https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/method-parameters}
-  \item Microsoft Learn, \href{https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/named-and-optional-arguments}{Named and optional arguments}
+    \item Microsoft Learn, \href{https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/patterns}{Patterns}
 \end{itemize}
