@@ -3,32 +3,48 @@
 
 \subsection{Learning objectives}
 \begin{itemize}
-  \item Choose between \texttt{if}/\texttt{else}, \texttt{switch}, and the conditional operator.
-  \item Combine comparison and logical operators while respecting short-circuit evaluation.
-  \item Use a relational pattern to express a range check.
-  \item Validate input before applying documented grade boundaries.
+  \item Use \texttt{if} for validation and branch-oriented control flow.
+  \item Explain enum members, their underlying values, and explicit conversions.
+  \item Read switch expressions with constant and relational patterns.
+  \item Separate input validation, grade evaluation, and presentation.
 \end{itemize}
 
-\subsection{Branching and patterns}
-Use \texttt{if}, \texttt{else if}, and \texttt{else} for ordered conditions. A \texttt{switch} expression or statement is useful when one input selects among several alternatives. The conditional operator (\texttt{condition ? whenTrue : whenFalse}) is best for a concise value choice, not a complicated nested decision.
+\subsection{Validation with \texttt{if}}
+The console program uses an \texttt{if} statement to stop when parsing or range validation fails:
 \begin{verbatim}
-if (score >= 90)
+if (!InputValidation.TryParseScore(input, out int score))
 {
-    grade = "A";
-}
-else if (score >= 80)
-{
-    grade = "B";
-}
-else
-{
-    grade = "Below B";
+    Console.WriteLine("Invalid score. Enter a whole number " +
+                      "from 0 through 100.");
+    return;
 }
 \end{verbatim}
+The helper first calls \texttt{int.TryParse}; only a successfully parsed integer in the inclusive range 0--100 is accepted. If parsing fails, the range test is skipped by \texttt{\&\&}. The application treats invalid external input as an expected outcome and does not use exceptions for that ordinary control flow.
 
-The grade evaluator uses a relational pattern switch expression:
+\subsection{Enums and numeric values}
+The evaluator returns a \texttt{Grade}, not a display string:
 \begin{verbatim}
-Grade grade = score switch
+public enum Grade
+{
+    F,
+    D,
+    C,
+    B,
+    A
+}
+\end{verbatim}
+Unless another underlying type is declared, C\# enums use \texttt{int}. Unassigned members receive successive values beginning at zero, so these members have values \texttt{F = 0}, \texttt{D = 1}, through \texttt{A = 4}. These numeric values are implementation details of this declaration; code should use the named members when the meaning is a grade. Converting between an enum and its underlying integer type generally requires an explicit cast, for example \texttt{(int)Grade.A} or \texttt{(Grade)4}. A cast can also create an enum value that has no named member, so consumers must not assume every enum value is one of the declared names. For example, \texttt{(Grade)99} has no corresponding member.
+
+\subsection{Relational patterns and evaluation order}
+The evaluator rejects out-of-range values and then classifies accepted scores:
+\begin{verbatim}
+if (score is < 0 or > 100)
+{
+    throw new ArgumentOutOfRangeException(
+        nameof(score), score, "A score must be from 0 through 100.");
+}
+
+return score switch
 {
     >= 90 => Grade.A,
     >= 80 => Grade.B,
@@ -37,29 +53,38 @@ Grade grade = score switch
     _ => Grade.F
 };
 \end{verbatim}
-The boundaries are inclusive: A is 90--100, B is 80--89, C is 70--79, D is 60--69, and F is 0--59. Scores below 0 or above 100 are invalid, not grades. The evaluator enforces the range independently from console parsing.
+Here \texttt{<}, \texttt{>}, and \texttt{>=} are relational patterns. The \texttt{or} pattern combines the invalid ranges: below zero or above 100. For valid inputs, the inclusive thresholds define A as 90--100, B as 80--89, C as 70--79, D as 60--69, and F as 0--59.
 
-Comparison operators include \texttt{==}, \texttt{!=}, \texttt{<}, \texttt{<=}, \texttt{>}, and \texttt{>=}. Logical \texttt{\&\&} and \texttt{||} short-circuit: the right operand is evaluated only if needed. The conditional operator returns one of two expressions and differs from a full \texttt{if} statement because it is an expression.
+Switch arms are considered in source order, and the first matching arm supplies the expression's value. Ordering descending thresholds is essential: a \texttt{>= 60} arm placed before \texttt{>= 90} would also match 90 and above, preventing those scores from reaching the A arm; the compiler can identify the later arm as unreachable. The discard pattern \texttt{\_} matches any remaining value. Here it classifies every in-range score below 60 as F; in the presentation switch below it also provides a fallback for an unnamed \texttt{Grade} value.
 
-\subsection{Validation and common mistakes}
-The program uses \texttt{int.TryParse} through \texttt{InputValidation.TryParseScore}, so malformed input and valid integers outside the accepted range produce a controlled message. Do not mix parsing, range validation, classification, and presentation into one large conditional.
-\begin{itemize}
-  \item Test the exact boundary values (59/60, 69/70, 79/80, 89/90) to catch off-by-one errors.
-  \item Order descending thresholds carefully when using \texttt{else if}; a broad condition can shadow later branches.
-  \item Distinguish invalid data from a valid low score.
-  \item Use parentheses when nested boolean expressions are difficult to read.
-  \item Prefer a \texttt{switch} for a set of alternatives, not as a substitute for clear range validation.
-\end{itemize}
+\subsection{Switch expressions and presentation}
+The console program maps each enum member directly to its complete result string:
+\begin{verbatim}
+string result = grade switch
+{
+    Grade.A => "A — excellent",
+    Grade.B => "B — good",
+    Grade.C => "C — satisfactory",
+    Grade.D => "D — a pass",
+    Grade.F => "F — not a pass",
+    _ => "unclassified"
+};
+\end{verbatim}
+Unlike a switch statement, a switch expression produces a value, so it can initialize a variable or appear in a return expression. Each arm associates a pattern with an expression using \texttt{=>}; there is no fall-through between arms and no \texttt{break} statement. This enum switch uses constant patterns, while the score switch uses relational patterns. The output then combines the validated score with the selected result.
+
+\subsection{Exceptions and separation of responsibilities}
+\texttt{InputValidation.TryParseScore} handles untrusted text and returns \texttt{false} for malformed input or a number outside 0--100. \texttt{GradeEvaluator.Evaluate} separately enforces its argument contract and throws \texttt{ArgumentOutOfRangeException} for an out-of-range integer, even when called without the console application. The exception includes the parameter name, actual value, and message. This boundary check protects the reusable business logic; the console layer translates expected input failures into a user-facing message. The evaluator classifies a valid score, and the program formats and prints its result. Keeping these responsibilities separate allows each part to be used and tested without mixing parsing, grading, and console output.
 
 \subsection{Comparison with C++}
-The main branching constructs and precedence rules are familiar from C++. C\# switch statements support pattern matching and switch expressions; C++ uses switch on integral or enumeration expressions and has different pattern-matching capabilities depending on language version. Both languages short-circuit \texttt{\&\&} and \texttt{||}. C\# uses \texttt{bool} as a distinct Boolean type and does not treat arbitrary integers as conditions.
+The basic \texttt{if}/\texttt{else} structure is familiar from C++. A traditional C++ \texttt{switch} is a statement that dispatches among constant case labels; it does not itself produce a value, and an omitted \texttt{break} can allow control to fall through. C\# has both switch statements and switch expressions. The expression form returns the value of the selected arm, does not fall through, and supports patterns such as relational comparisons and \texttt{or}; traditional C++ switch syntax has no equivalent pattern-matching arms, so range classification is commonly written with \texttt{if}/\texttt{else if}. C\# enum-to-integer conversions require casts in ordinary cases; unscoped C++ enums can undergo integral promotion, whereas C++ \texttt{enum class} is more strongly typed.
 
 \subsection{Example project}
-Run \texttt{src/Fundamentals/GradeEvaluation/}. The reusable \texttt{GradeEvaluator} validates the numerical range and returns a grade; the console application handles input and explanation. xUnit tests exercise all grade boundaries and invalid values.
+Run \texttt{src/Fundamentals/GradeEvaluation/}. The reusable \texttt{GradeEvaluator} validates the numeric range and returns a grade; the console application handles input and presentation. xUnit tests exercise the grade boundaries and invalid values.
 
 \subsection{References}
 \begin{itemize}
   \item Microsoft Learn, \emph{Selection statements}: \url{https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/selection-statements}
   \item Microsoft Learn, \href{https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/patterns}{Patterns}
   \item Microsoft Learn, \href{https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/boolean-logical-operators}{Boolean logical operators}
+  \item Microsoft Learn, \emph{Enumeration types}: \url{https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/enum}
 \end{itemize}

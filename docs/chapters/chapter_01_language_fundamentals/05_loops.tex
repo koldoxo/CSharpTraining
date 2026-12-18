@@ -3,52 +3,79 @@
 
 \subsection{Learning objectives}
 \begin{itemize}
-  \item Select \texttt{for}, \texttt{while}, \texttt{do-while}, or \texttt{foreach} according to the control flow.
-  \item Use \texttt{break} and \texttt{continue} deliberately.
-  \item Trace nested loops and understand how their iteration counts combine.
-  \item Build a repeated input loop that validates guesses, gives hints, and terminates on success.
+  \item Choose among the four loop forms based on their control and iteration requirements.
+  \item Trace \texttt{break}, \texttt{continue}, and \texttt{return} to their exit points.
+  \item Explain validation, termination, and attempt counting in the guessing loop.
+  \item Read a static local function, interpolated output, and a nested loop.
 \end{itemize}
 
 \subsection{Loop forms}
-\texttt{for} combines initialization, continuation condition, and update, so it fits a known counter progression. \texttt{while} checks its condition before each iteration and fits a loop whose count is not known in advance. \texttt{do-while} checks after the body, which guarantees one execution. \texttt{foreach} visits each element supplied by an enumerable value.
+The loop examples are grouped in the local function \texttt{DemonstrateLoops}:
 \begin{verbatim}
-for (int index = 1; index <= 3; index++)
+for (int count = 1; count <= 3; count++)
 {
-    Console.WriteLine(index);
+    Console.WriteLine($"for: {count}");
 }
 
-int remaining = 2;
-while (remaining > 0)
+int whileCount = 1;
+while (whileCount <= 2)
 {
-    remaining--;
+    Console.WriteLine($"while: {whileCount}");
+    whileCount++;
 }
 
+int doWhileCount = 1;
 do
 {
-    Console.WriteLine("Runs at least once");
-} while (false);
+    Console.WriteLine($"do-while: {doWhileCount}");
+    doWhileCount++;
+} while (doWhileCount <= 1);
 
 foreach (char character in "C#")
 {
-    Console.WriteLine(character);
+    Console.WriteLine($"foreach character: {character}");
 }
 \end{verbatim}
-\texttt{break} exits the nearest enclosing loop. \texttt{continue} skips the rest of the current iteration and proceeds to the next condition/update. Nested loops execute the inner body for each iteration of the outer loop; a 3-by-3 multiplication table therefore performs nine inner iterations.
+\texttt{for} keeps initialization, continuation condition, and update together; this example prints three counter values. A \texttt{while} loop tests its condition before the body, so it can execute zero times. A \texttt{do-while} tests after the body, so its body executes at least once even if the condition would initially be false. In this example the body runs once, increments the counter to 2, and then the condition fails. Use \texttt{foreach} when the intent is to visit each element in a sequence rather than manage an index explicitly.
+
+In C\#, \texttt{char} is one 16-bit UTF-16 code unit, not necessarily a complete Unicode scalar value. Iterating a string with \texttt{foreach (char ...)} visits its code units; a scalar value outside the Basic Multilingual Plane is represented by a surrogate pair and therefore takes two iterations. Applications that need user-perceived text elements require a higher-level text-element API.
+
+\subsection{Nested loops and formatted output}
+The multiplication table uses one loop for rows and another for columns:
+\begin{verbatim}
+for (int row = 1; row <= 3; row++)
+{
+    for (int column = 1; column <= 3; column++)
+    {
+        Console.Write($"{row * column,3}");
+    }
+
+    Console.WriteLine();
+}
+\end{verbatim}
+For each of three outer iterations, the inner loop performs three iterations, giving $3 \times 3 = 9$ products in total. The inner loop completes for one row before the outer loop advances. In the interpolated expression, the comma followed by \texttt{3} requests a minimum field width of three characters, right-aligned; it does not truncate values wider than the field. \texttt{Console.Write} keeps products on the same row, and \texttt{WriteLine} starts the next row.
 
 \subsection{Guessing game behavior}
-The example uses a fixed target (42) to make the walkthrough and manual checks reproducible. A \texttt{while (true)} loop continues until a valid guess matches the target, with \texttt{break} ending the game. Invalid text and out-of-range values are rejected with \texttt{continue}. Only valid guesses increment the attempt counter. End-of-stream is detected separately and terminates cleanly rather than creating an endless retry loop.
+The game sets a fixed target of 42 for reproducible checks and then enters \texttt{while (true)}. Each iteration prompts for a guess. End-of-input is represented by \texttt{null}; the program prints a message and uses \texttt{return} to leave the top-level entry point. Non-integer input and integers outside 1--100 each produce a message followed by \texttt{continue}, which skips the rest of that iteration and prompts again. Only guesses that pass both checks increment \texttt{attempts}. A correct guess executes \texttt{break}; after the loop, the program prints the success summary. An incorrect valid guess prints a higher/lower hint and starts the next iteration of the loop.
+
+The three control statements have distinct targets: \texttt{continue} advances to the next iteration of the nearest loop, \texttt{break} exits that loop, and \texttt{return} exits the containing function (here, the top-level program). In a nested loop, \texttt{break} and \texttt{continue} affect only the nearest enclosing loop.
+
+\subsection{Local function and interpolation}
+The top-level program calls \texttt{DemonstrateLoops()} before starting the game and declares the helper as a static local function. A local function is declared within the containing scope; marking it \texttt{static} prevents it from capturing local variables from that scope. Its loop counters are therefore declared within the function itself.
+
+The game uses string interpolation to insert values into prompts and output, for example \texttt{\$"Correct! You guessed \{target\} in \{attempts\} valid attempt(s)."}. The multiplication table's \texttt{\{row * column,3\}} adds alignment formatting to the interpolated expression. Interpolation formats values for display; it does not change the stored variables.
 
 \subsection{Common mistakes}
 \begin{itemize}
-  \item Ensure a loop's state changes so a continuation condition can eventually become false.
-  \item A \texttt{do-while} body executes at least once, even when its condition is initially false.
-  \item \texttt{break} and \texttt{continue} affect only the nearest enclosing loop, not every nested loop.
-  \item Avoid modifying an iteration variable unexpectedly inside a \texttt{for} body.
-  \item Decide and document what counts as an attempt; this example counts valid guesses, not malformed submissions.
+  \item Ensure loop state changes where needed so a condition can eventually become false.
+  \item Validate before incrementing attempts when invalid submissions should not count.
+  \item Remember that \texttt{continue} skips all remaining statements in the current iteration.
+  \item Check whether \texttt{break} exits the intended loop when loops are nested.
+  \item Do not treat each C\# \texttt{char} as a complete Unicode character in general text processing.
 \end{itemize}
 
 \subsection{Comparison with C++}
-C\# and C++ share the familiar \texttt{for}, \texttt{while}, and \texttt{do-while} forms, as well as \texttt{break} and \texttt{continue}. C\# \texttt{foreach} iterates an enumerable value through the language's enumeration protocol; range-based \texttt{for} in modern C++ provides a similar high-level form but follows C++ iterator and lifetime rules. In either language, nested loops multiply work and should be analyzed for termination and complexity.
+C\# and C++ share the familiar counter \texttt{for}, \texttt{while}, and \texttt{do-while} forms and the meanings of \texttt{break} and \texttt{continue}. C\# \texttt{foreach} uses the enumeration pattern, typically obtaining an enumerator through \texttt{GetEnumerator()}, advancing it with \texttt{MoveNext()}, and accessing the current element through \texttt{Current}. The compiler may use optimized iteration paths for certain types. Modern C++ range-based \texttt{for} provides a similar concise traversal using the range's begin/end protocol. They express similar intent but follow different language protocols, type rules, and lifetime semantics. C\# string iteration yields UTF-16 code units, whereas C++ string element types and encodings depend on the string type. In both languages, nested loops multiply the body iteration count and should be analyzed for termination and work.
 
 \subsection{Example project}
 Run \texttt{src/Fundamentals/NumberGuessingGame/}. It demonstrates the four loop forms and nested loops, then runs the repeat-guess game with validation, higher/lower hints, attempt counting, and a terminating correct guess.
