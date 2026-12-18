@@ -10,23 +10,14 @@ if (!InputValidation.TryParseScore(input, out int score))
 }
 
 Grade grade = GradeEvaluator.Evaluate(score);
-string description = grade switch
-{
-    Grade.A => "excellent",
-    Grade.B => "good",
-    Grade.C => "satisfactory",
-    Grade.D => "a pass",
-    Grade.F => "not a pass",
-    _ => "unclassified"
-};
-
 string result = grade switch
 {
-    Grade.A => $"A — {description}",
-    Grade.B => $"B — {description}",
-    Grade.C => $"C — {description}",
-    Grade.D => $"D — {description}",
-    _ => $"F — {description}"
+    Grade.A => "A — excellent",
+    Grade.B => "B — good",
+    Grade.C => "C — satisfactory",
+    Grade.D => "D — a pass",
+    Grade.F => "F — not a pass",
+    _ => "unclassified"
 };
 
 Console.WriteLine($"Score {score}: {result}");
